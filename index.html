@@ -85,7 +85,7 @@ section{padding:0 1.1rem;display:none}section.on{display:block}
 .f label{display:block;font-size:.8rem;color:var(--muted);font-weight:500;margin-bottom:.35rem}
 .f input,.f select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem;font-size:16px;min-height:48px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:.4rem}
 .seg button{border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:.7rem .3rem;font-weight:600;cursor:pointer;min-height:48px;font-size:.9rem}
 .seg button.on{border-color:var(--accent);background:var(--accent-dim);color:var(--accent)}
 .ok{width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:.95rem;font-weight:700;cursor:pointer;margin-top:.4rem;min-height:50px}
@@ -217,7 +217,11 @@ const COOPS=['Humilladero','Mollina','Alameda'];
 const FINCAS=['Las Pozas 748','Piquetes 761','Cabrera 860','Cortijillos 120','El Barbero 1184'];
 const CONCEPTOS=['1º pago','2º pago','3º pago','4º pago','Liquidación','Extra','Otro'];
 const CATS=[{v:'subvencion',t:'Subvención',ing:true},{v:'fertilizantes',t:'Fertilizantes'},{v:'jornales',t:'Jornales'},{v:'fitosanitarios',t:'Fitosanitarios'},{v:'gasoil',t:'Gasoil y maquinaria'},{v:'otros',t:'Otros gastos'}];
-const COOPCOL={Humilladero:'#d8b23a',Mollina:'#5fa8c5',Alameda:'#c57a5f'};
+const COOPCOL={Humilladero:'#d8b23a',Mollina:'#5fa8c5',Alameda:'#c57a5f',Vareta:'#8fb05a',Torres:'#b78fd0','David J.':'#e08fa0',Juanito:'#7fbfb0','Molino Juanito':'#a0a0a0'};
+const EXTRACOL=['#8fb05a','#b78fd0','#e08fa0','#7fbfb0','#a0a0a0'];
+const col=c=>COOPCOL[c]||EXTRACOL[[...c].reduce((a,ch)=>a+ch.charCodeAt(0),0)%EXTRACOL.length];
+// Cooperativas y compradores: las 3 habituales + las que aparezcan en los datos
+const allCoops=()=>{const s=new Set(COOPS);for(const k of ['entradas','pagos'])data[k].forEach(d=>d.cooperativa&&s.add(d.cooperativa));return [...s]};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,8 +275,9 @@ function render(){
   $('rLegend').innerHTML=`<span><i class="dot" style="background:var(--verde)"></i>Verde <b>${kg(ver)} kg</b></span><span><i class="dot" style="background:var(--negra)"></i>Negra <b>${kg(neg)} kg</b></span><span>${E.length} entradas</span>`;
 
   // Por cooperativa
-  const max=Math.max(1,...COOPS.map(c=>E.filter(e=>e.cooperativa===c).reduce((s,e)=>s+(+e.kilos||0),0)));
-  $('rCoop').innerHTML=COOPS.map(c=>{
+  let CC=allCoops().filter(c=>E.some(e=>e.cooperativa===c)||P.some(p=>p.cooperativa===c));if(!CC.length)CC=[...COOPS];
+  const max=Math.max(1,...CC.map(c=>E.filter(e=>e.cooperativa===c).reduce((s,e)=>s+(+e.kilos||0),0)));
+  $('rCoop').innerHTML=CC.map(c=>{
     const v=E.filter(e=>e.cooperativa===c&&e.tipo==='verde').reduce((s,e)=>s+(+e.kilos||0),0);
     const n=E.filter(e=>e.cooperativa===c&&e.tipo==='negra').reduce((s,e)=>s+(+e.kilos||0),0);
     const cobr=P.filter(p=>p.cooperativa===c).reduce((s,p)=>s+(+p.importe||0),0);
@@ -286,8 +291,8 @@ function render(){
   const fl=Object.entries(fm).map(([f,o])=>[f,o,Object.values(o).reduce((a,b)=>a+b,0)]).sort((a,b)=>b[2]-a[2]);
   const fmax=Math.max(1,...fl.map(x=>x[2]));
   $('rFinca').innerHTML=fl.length?fl.map(([f,o,t])=>`<div class="row"><div class="top"><span>${esc(f)}</span><span>${kg(t)} kg</span></div>
-    <div class="bar">${COOPS.map(c=>o[c]?`<i style="width:${o[c]/fmax*100}%;background:${COOPCOL[c]}"></i>`:'').join('')}</div>
-    <div class="sub">${COOPS.filter(c=>o[c]).map(c=>`<i class="dot" style="background:${COOPCOL[c]}"></i>${esc(c)} ${kg(o[c])}`).join(' · ')}</div></div>`).join(''):'<div class="empty">Sin entradas en esta campaña</div>';
+    <div class="bar">${CC.map(c=>o[c]?`<i style="width:${o[c]/fmax*100}%;background:${col(c)}"></i>`:'').join('')}</div>
+    <div class="sub">${CC.filter(c=>o[c]).map(c=>`<i class="dot" style="background:${col(c)}"></i>${esc(c)} ${kg(o[c])}`).join(' · ')}</div></div>`).join(''):'<div class="empty">Sin entradas en esta campaña</div>';
 
   // Balance
   const cob=P.reduce((s,p)=>s+(+p.importe||0),0);
@@ -302,7 +307,7 @@ function render(){
     ${tot?`<span class="sub">Ingresos por kg entregado</span><span class="sub">${((cob+sub)/tot).toLocaleString('es-ES',{maximumFractionDigits:3})} €/kg</span>`:''}`;
 
   // Entradas
-  $('fEnt').innerHTML=['todas',...COOPS].map(c=>`<button class="chip ${fCoop===c?'on':''}" data-f="${c}">${c==='todas'?'Todas':esc(c)}</button>`).join('');
+  $('fEnt').innerHTML=['todas',...CC].map(c=>`<button class="chip ${fCoop===c?'on':''}" data-f="${esc(c)}">${c==='todas'?'Todas':esc(c)}</button>`).join('');
   const EL=E.filter(e=>fCoop==='todas'||e.cooperativa===fCoop).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0));
   let last='';
   $('lEnt').innerHTML=EL.length?'<div class="list">'+EL.map(e=>{
@@ -334,7 +339,7 @@ document.addEventListener('click',e=>{
 // ── Hoja de edición ──
 let cur=null;
 const seg=(name,opts,val)=>`<div class="seg" data-name="${name}">${opts.map(([v,t])=>`<button type="button" data-v="${esc(v)}" class="${v===val?'on':''}">${esc(t)}</button>`).join('')}</div>`;
-const sel=(id,opts,val)=>`<select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const sel=(id,opts,val)=>`<select id="${id}" required>${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 function openSheet(col,doc){
   cur={col,id:doc?.id||null};const d=doc||{};
   const lastE=[...data.entradas].sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||{};
@@ -343,8 +348,8 @@ function openSheet(col,doc){
     t=doc?'Editar entrada':'Nueva entrada';
     h=`<div class="two"><div class="f"><label for="iFecha">Fecha</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div>
       <div class="f"><label for="iKilos">Kilos</label><input id="iKilos" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.kilos??'')}" placeholder="Ej: 7500" required></div></div>
-      <div class="f"><label>Cooperativa</label>${seg('coop',COOPS.map(c=>[c,c]),d.cooperativa||lastE.cooperativa||'Humilladero')}</div>
-      <div class="f"><label for="iFinca">Finca de origen</label><input id="iFinca" list="dlFincas" value="${esc(d.finca||lastE.finca||'')}" placeholder="Ej: Las Pozas 748" required></div>
+      <div class="f"><label>Cooperativa</label>${seg('coop',allCoops().map(c=>[c,c]),d.cooperativa||lastE.cooperativa||'Humilladero')}</div>
+      <div class="f"><label for="iFinca">Finca de origen</label>${sel('iFinca',[['','Elige finca'],...[...new Set([...FINCAS,...(d.finca?[d.finca]:[])])].map(f=>[f,f])],d.finca||(FINCAS.includes(lastE.finca)?lastE.finca:''))}</div>
       <div class="f"><label>Tipo</label>${seg('tipo',[['verde','Verde'],['negra','Negra']],d.tipo||lastE.tipo||'verde')}</div>
       <div class="f"><label for="iRto">Rendimiento % (opcional)</label><input id="iRto" type="number" inputmode="decimal" step="0.1" min="0" max="60" value="${esc(d.rendimiento??'')}" placeholder="Ej: 21,5"></div>
       <div class="f"><label for="iNota">Nota (opcional)</label><input id="iNota" value="${esc(d.nota||'')}" placeholder="Ej: nº de albarán"></div>`;
@@ -352,9 +357,9 @@ function openSheet(col,doc){
     t=doc?'Editar pago':'Pago de cooperativa';
     h=`<div class="two"><div class="f"><label for="iCamp">Campaña</label><input id="iCamp" value="${esc(d.campana||camp)}" pattern="\\d{4}/\\d{2}" required></div>
       <div class="f"><label for="iFecha">Fecha del pago</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div></div>
-      <div class="f"><label>Cooperativa</label>${seg('coop',COOPS.map(c=>[c,c]),d.cooperativa||'Humilladero')}</div>
+      <div class="f"><label>Cooperativa</label>${seg('coop',allCoops().map(c=>[c,c]),d.cooperativa||'Humilladero')}</div>
       <div class="f"><label>Por aceituna</label>${seg('tipo',[['verde','Verdeo'],['negra','Negra (aceite)']],d.tipo||'verde')}</div>
-      <div class="f"><label for="iConc">Concepto</label>${sel('iConc',CONCEPTOS.map(c=>[c,c]),d.concepto||'1º pago')}</div>
+      <div class="f"><label for="iConc">Concepto</label>${sel('iConc',[...new Set([...CONCEPTOS,'IVA',d.concepto||'1º pago'])].map(c=>[c,c]),d.concepto||'1º pago')}</div>
       <div class="two"><div class="f"><label for="iImp">Importe €</label><input id="iImp" type="number" inputmode="decimal" step="0.01" value="${esc(d.importe??'')}" required></div>
       <div class="f"><label for="iPrecio">Precio €/kg (opcional)</label><input id="iPrecio" type="number" inputmode="decimal" step="0.001" value="${esc(d.precio??'')}"></div></div>
       <div class="f"><label for="iNota">Nota (opcional)</label><input id="iNota" value="${esc(d.nota||'')}"></div>
