@@ -159,7 +159,8 @@ section{padding:0 1.1rem;display:none}section.on{display:block}
   <div class="card">
     <div class="lbl">Datos</div>
     <div class="tools">
-      <button type="button" id="bExport">Copia de seguridad</button>
+      <button type="button" id="bXlsx">Descargar Excel</button>
+      <button type="button" id="bExport">Copia de seguridad (.json)</button>
       <label for="fImport">Importar datos (.json)</label><input type="file" id="fImport">
       <button type="button" id="bLogout">Cerrar sesión</button>
     </div>
@@ -466,6 +467,32 @@ $('bExport').addEventListener('click',()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
   a.download='aceituna-copia-'+today()+'.json';a.click();
+});
+// Excel: todas las campañas, una hoja por tipo + resumen
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+$('bXlsx').addEventListener('click',async()=>{
+  try{await loadXLSX()}catch(e){banner('No se pudo cargar el generador de Excel. Revisa la conexión.');return}
+  const byC=(a,b)=>(a.campana||'').localeCompare(b.campana||'')||(a.fecha||'').localeCompare(b.fecha||'');
+  const dt=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+  const E=[...data.entradas].sort(byC).map(e=>({Campaña:e.campana,Fecha:dt(e.fecha),Finca:e.finca,Cooperativa:e.cooperativa,Tipo:e.tipo==='negra'?'Negra':'Verde',Kilos:+e.kilos||0,'Rendimiento %':e.rendimiento??'',Nota:e.nota||''}));
+  const P=[...data.pagos].sort(byC).map(p=>({Campaña:p.campana,Fecha:dt(p.fecha),Cooperativa:p.cooperativa,Tipo:p.tipo==='negra'?'Negra (aceite)':'Verdeo',Concepto:p.concepto,'Importe €':+p.importe||0,'Precio €/kg':p.precio??'',Nota:p.nota||''}));
+  const M=[...data.movimientos].sort(byC);
+  const A=M.filter(m=>catOf(m.categoria).ing).map(m=>({Campaña:m.campana,Fecha:dt(m.fecha),Concepto:m.concepto||'Subvención','Importe €':+m.importe||0}));
+  const G=M.filter(m=>!catOf(m.categoria).ing).map(m=>({Campaña:m.campana,Fecha:dt(m.fecha),Tipo:catOf(m.categoria).t,Concepto:m.concepto||'','Importe €':+m.importe||0}));
+  const cs=[...new Set([...data.entradas,...data.pagos,...data.movimientos].map(x=>x.campana).filter(Boolean))].sort();
+  const R=cs.map(c=>{const sk=t=>data.entradas.filter(e=>e.campana===c&&(!t||e.tipo===t)).reduce((a,e)=>a+(+e.kilos||0),0);
+    const cob=data.pagos.filter(p=>p.campana===c).reduce((a,p)=>a+(+p.importe||0),0);
+    const ay=M.filter(m=>m.campana===c&&catOf(m.categoria).ing).reduce((a,m)=>a+(+m.importe||0),0);
+    const ga=M.filter(m=>m.campana===c&&!catOf(m.categoria).ing).reduce((a,m)=>a+(+m.importe||0),0);
+    const k=sk();return {Campaña:c,'Kg verde':sk('verde'),'Kg negra':sk('negra'),'Kg total':k,'Cobrado €':+cob.toFixed(2),'Ayudas €':+ay.toFixed(2),'Gastos €':+ga.toFixed(2),'Balance €':+(cob+ay-ga).toFixed(2),'€/kg cobrado':k?+(cob/k).toFixed(4):''}});
+  const wb=XLSX.utils.book_new();
+  const add=(rows,name,w)=>{const ws=XLSX.utils.json_to_sheet(rows,{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add(R,'Resumen',[10,10,10,10,12,12,12,12,12]);
+  add(E,'Entradas',[10,12,18,16,8,10,12,40]);
+  add(P,'Pagos',[10,12,16,14,14,12,12,40]);
+  add(A,'Ayudas',[10,12,30,12]);
+  add(G,'Gastos',[10,12,20,30,12]);
+  XLSX.writeFile(wb,'aceituna-'+today()+'.xlsx');
 });
 // Importar: lee un .json (copia de seguridad o datos del Excel). No duplica: usa el id de cada registro
 $('fImport').addEventListener('change',async e=>{
