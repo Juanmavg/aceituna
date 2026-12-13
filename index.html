@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de aceituna</title>
+<meta name="theme-color" content="#0f160c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aceituna">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1e6,#0f160c);--surface:light-dark(#ffffff,#18221a);--raised:light-dark(#ffffff,#1f2c20);
+--ink:light-dark(#1c2416,#eef0e4);--soft:light-dark(#4d5a44,#b4bea4);--muted:light-dark(#6b7660,#7f8b72);
+--accent:light-dark(#8a6d00,#d8b23a);--accent-ink:#151a0e;--accent-dim:light-dark(rgba(138,109,0,.12),rgba(216,178,58,.14));
+--verde:light-dark(#5b7d1a,#9cc24a);--negra:light-dark(#4a3554,#b49ac4);
+--ok:light-dark(#2f7d4f,#5fc58a);--bad:light-dark(#b33a3a,#e07070);--border:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.08))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;max-width:560px;margin:0 auto;padding-bottom:6rem}
+button,input,select{font:inherit;color:inherit}
+header{padding:1.4rem 1.1rem .8rem;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem}
+.kick{font-size:.8rem;color:var(--muted);font-weight:500}
+h1{font-size:2rem;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.camp{background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);border-radius:12px;padding:.5rem .7rem;font-weight:700;font-size:16px;min-height:44px}
+.camp option{background:var(--raised);color:var(--ink)}
+.banner{display:none;margin:0 1.1rem 1rem;padding:.7rem 1rem;border-radius:12px;font-size:.85rem;background:rgba(224,80,80,.12);border:1px solid rgba(224,80,80,.3);color:var(--bad)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:.4rem 1.1rem .7rem}
+nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.88rem;padding:.6rem .2rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
+nav a.on{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{padding:0 1.1rem;display:none}section.on{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:1.2rem;margin-bottom:1rem}
+.lbl{font-size:.8rem;color:var(--muted);font-weight:500;margin-bottom:.5rem}
+.big{font-size:3rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big small{font-size:1.1rem;font-weight:500;color:var(--soft);margin-left:.2rem}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:1rem 0 .5rem;background:var(--border)}
+.split i{display:block;height:100%}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.85rem;color:var(--soft)}
+.legend b{color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:.35rem;vertical-align:-1px}
+.rows{display:flex;flex-direction:column;gap:.75rem}
+.row .top{display:flex;justify-content:space-between;gap:.5rem;font-size:.92rem;margin-bottom:.3rem}
+.row .top span:last-child{font-weight:700;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--border);display:flex;overflow:hidden}
+.bar i{height:100%;display:block}
+.sub{font-size:.78rem;color:var(--muted);margin-top:.2rem}
+.money{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;font-size:.95rem}
+.money .t{font-weight:700;border-top:1px solid var(--border);padding-top:.5rem}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.add{width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;padding:1rem;font-weight:700;font-size:1rem;cursor:pointer;margin-bottom:1rem;min-height:52px}
+.add:active{transform:scale(.98)}
+.list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1rem}
+.item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;cursor:pointer;text-align:left;width:100%;min-height:56px}
+.item .l{display:flex;gap:.75rem;align-items:center}
+.ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:.8rem}
+.ic.verde{background:color-mix(in srgb,var(--verde) 18%,transparent);color:var(--verde)}
+.ic.negra{background:color-mix(in srgb,var(--negra) 20%,transparent);color:var(--negra)}
+.ic.pago,.ic.ing{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.ic.gas{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.who{font-weight:600;font-size:.92rem}
+.when{font-size:.78rem;color:var(--muted)}
+.amt{font-weight:700;white-space:nowrap;text-align:right}
+.note{font-size:.75rem;color:var(--accent)}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:.4rem .8rem;font-size:.85rem;cursor:pointer;min-height:36px}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.empty{text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.9rem}
+.daygroup{font-size:.8rem;color:var(--muted);margin:.6rem 0 .1rem;font-weight:600}
+/* hoja */
+.back{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+.back.open{display:flex}
+.sheet{background:var(--raised);border-radius:24px 24px 0 0;padding:1.2rem 1.3rem 2rem;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 1rem}
+.sheet h2{font-size:1.15rem;margin-bottom:1rem}
+.f{margin-bottom:.9rem}
+.f label{display:block;font-size:.8rem;color:var(--muted);font-weight:500;margin-bottom:.35rem}
+.f input,.f select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem;font-size:16px;min-height:48px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.7rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem}
+.seg button{border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:.7rem .3rem;font-weight:600;cursor:pointer;min-height:48px;font-size:.9rem}
+.seg button.on{border-color:var(--accent);background:var(--accent-dim);color:var(--accent)}
+.ok{width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:.95rem;font-weight:700;cursor:pointer;margin-top:.4rem;min-height:50px}
+.cancel,.del{width:100%;background:transparent;border:1px solid var(--border);border-radius:12px;padding:.85rem;cursor:pointer;margin-top:.5rem;color:var(--muted);min-height:48px}
+.del{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.del.sure{background:var(--bad);color:#fff}
+.hint{font-size:.78rem;color:var(--muted);margin-top:.3rem}
+.loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;color:var(--muted);font-size:.9rem}
+.loading.hidden{display:none}
+.login{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;align-items:center;justify-content:center;padding:1.5rem}
+.login.open{display:flex}
+.login form{width:100%;max-width:380px}
+.login h1{margin-bottom:.4rem}
+.login p{color:var(--soft);margin-bottom:1.4rem;font-size:.95rem}
+.err{color:var(--bad);font-size:.85rem;min-height:1.2em;margin-top:.5rem}
+.tools{display:flex;gap:.5rem;flex-wrap:wrap}
+.tools button,.tools label{flex:1 1 140px;text-align:center;border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:.75rem;cursor:pointer;font-weight:600;font-size:.9rem;min-height:48px}
+.tools input{display:none}
+</style>
+</head>
+<body>
+<div class="loading" id="loading">Cargando datos…</div>
+<div class="login" id="login">
+  <form id="loginForm">
+    <div class="kick">Control de aceituna</div>
+    <h1>Entrar</h1>
+    <p>Solo tu cuenta puede ver y cambiar estos datos.</p>
+    <div class="f"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="username" required></div>
+    <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <button class="ok" type="submit">Entrar</button>
+    <div class="err" id="lErr"></div>
+  </form>
+</div>
+
+<header>
+  <div>
+    <div class="kick">Control de aceituna</div>
+    <h1>Campaña</h1>
+  </div>
+  <select class="camp" id="camp" aria-label="Campaña"></select>
+</header>
+<div class="banner" id="banner"></div>
+
+<nav>
+  <a href="#resumen" data-t="resumen">Resumen</a>
+  <a href="#entradas" data-t="entradas">Entradas</a>
+  <a href="#pagos" data-t="pagos">Pagos</a>
+  <a href="#gastos" data-t="gastos">Gastos</a>
+</nav>
+
+<section id="resumen">
+  <div class="card">
+    <div class="lbl">Kilos entregados</div>
+    <div class="big" id="rKilos">0<small>kg</small></div>
+    <div class="split" id="rSplit"></div>
+    <div class="legend" id="rLegend"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Por cooperativa</div>
+    <div class="rows" id="rCoop"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Por finca</div>
+    <div class="rows" id="rFinca"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Balance de la campaña</div>
+    <div class="money" id="rMoney"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Datos</div>
+    <div class="tools">
+      <button type="button" id="bExport">Copia de seguridad</button>
+      <label for="fImport">Importar datos (.json)</label><input type="file" id="fImport" accept=".json,application/json">
+      <button type="button" id="bLogout">Cerrar sesión</button>
+    </div>
+    <div class="sub" id="who"></div>
+  </div>
+</section>
+
+<section id="entradas">
+  <button class="add" data-new="entrada">+ Nueva entrada</button>
+  <div class="filters" id="fEnt"></div>
+  <div id="lEnt"></div>
+</section>
+
+<section id="pagos">
+  <button class="add" data-new="pago">+ Registrar pago de cooperativa</button>
+  <div class="list" id="lPag"></div>
+</section>
+
+<section id="gastos">
+  <button class="add" data-new="mov">+ Subvención o gasto</button>
+  <div class="list" id="lMov"></div>
+</section>
+
+<div class="back" id="back">
+  <form class="sheet" id="sheet" autocomplete="off">
+    <div class="handle"></div>
+    <h2 id="sTitle"></h2>
+    <div id="sBody"></div>
+    <button type="submit" class="ok">Guardar</button>
+    <button type="button" class="del" id="sDel">Borrar</button>
+    <button type="button" class="cancel" id="sCancel">Cancelar</button>
+  </form>
+</div>
+
+<datalist id="dlFincas"></datalist>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, addDoc, deleteDoc, getDoc, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+// Pon true cuando tengas tu usuario creado y las reglas con tu UID publicadas
+const USAR_LOGIN = false;
+
+// Configuración del proyecto Firebase "olivos"
+const firebaseConfig = {
+  apiKey: "AIzaSyA27HsROL09p5GCBHldUcCMO1jt3L5umJc",
+  authDomain: "olivos-18cdf.firebaseapp.com",
+  projectId: "olivos-18cdf",
+  storageBucket: "olivos-18cdf.firebasestorage.app",
+  messagingSenderId: "113615135411",
+  appId: "1:113615135411:web:2480f021b82f0c839386c6"
+};
+
+const COOPS=['Humilladero','Mollina','Alameda'];
+const FINCAS=['Las Pozas 748','Piquetes 761','Cabrera 860','Cortijillos 120','El Barbero 1184'];
+const CONCEPTOS=['1º pago','2º pago','3º pago','4º pago','Liquidación','Extra','Otro'];
+const CATS=[{v:'subvencion',t:'Subvención',ing:true},{v:'fertilizantes',t:'Fertilizantes'},{v:'jornales',t:'Jornales'},{v:'fitosanitarios',t:'Fitosanitarios'},{v:'gasoil',t:'Gasoil y maquinaria'},{v:'otros',t:'Otros gastos'}];
+const COOPCOL={Humilladero:'#d8b23a',Mollina:'#5fa8c5',Alameda:'#c57a5f'};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kg=n=>Math.round(n||0).toLocaleString('es-ES');
+const eur=n=>(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})};
+// Campaña: de septiembre a agosto
+const campOf=s=>{const [y,m]=s.split('-').map(Number);const a=m>=9?y:y-1;return a+'/'+String(a+1).slice(2)};
+const catOf=v=>CATS.find(c=>c.v===v)||CATS[CATS.length-1];
+
+let db=null,auth=null,unsubs=[];
+const data={entradas:[],pagos:[],movimientos:[]};
+let camp=localGet('camp')||campOf(today());
+let fCoop='todas';
+
+function localGet(k){try{return localStorage.getItem('olivos.'+k)}catch(e){return null}}
+function localSet(k,v){try{localStorage.setItem('olivos.'+k,v)}catch(e){}}
+function banner(msg){const b=$('banner');b.textContent=msg;b.style.display=msg?'block':'none'}
+
+// ── Pestañas ──
+function tab(){const t=(location.hash||'#resumen').slice(1);const v=['resumen','entradas','pagos','gastos'].includes(t)?t:'resumen';
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===v));}
+addEventListener('hashchange',tab);tab();
+
+// ── Campañas ──
+function renderCamps(){
+  const set=new Set([campOf(today()),camp]);
+  for(const k of ['entradas','pagos','movimientos'])data[k].forEach(d=>d.campana&&set.add(d.campana));
+  const list=[...set].sort().reverse();
+  $('camp').innerHTML=list.map(c=>`<option ${c===camp?'selected':''}>${esc(c)}</option>`).join('');
+}
+$('camp').addEventListener('change',e=>{camp=e.target.value;localSet('camp',camp);render()});
+
+// ── Render ──
+function render(){
+  renderCamps();
+  const E=data.entradas.filter(e=>e.campana===camp);
+  const P=data.pagos.filter(e=>e.campana===camp);
+  const M=data.movimientos.filter(e=>e.campana===camp);
+  const fincas=new Set(FINCAS);data.entradas.forEach(e=>e.finca&&fincas.add(e.finca));
+  $('dlFincas').innerHTML=[...fincas].map(f=>`<option value="${esc(f)}">`).join('');
+
+  // Resumen kilos
+  const tot=E.reduce((s,e)=>s+(+e.kilos||0),0);
+  const ver=E.filter(e=>e.tipo==='verde').reduce((s,e)=>s+(+e.kilos||0),0);
+  const neg=tot-ver;
+  $('rKilos').innerHTML=`${kg(tot)}<small>kg</small>`;
+  $('rSplit').innerHTML=tot?`<i style="width:${ver/tot*100}%;background:var(--verde)"></i><i style="width:${neg/tot*100}%;background:var(--negra)"></i>`:'';
+  $('rLegend').innerHTML=`<span><i class="dot" style="background:var(--verde)"></i>Verde <b>${kg(ver)} kg</b></span><span><i class="dot" style="background:var(--negra)"></i>Negra <b>${kg(neg)} kg</b></span><span>${E.length} entradas</span>`;
+
+  // Por cooperativa
+  const max=Math.max(1,...COOPS.map(c=>E.filter(e=>e.cooperativa===c).reduce((s,e)=>s+(+e.kilos||0),0)));
+  $('rCoop').innerHTML=COOPS.map(c=>{
+    const v=E.filter(e=>e.cooperativa===c&&e.tipo==='verde').reduce((s,e)=>s+(+e.kilos||0),0);
+    const n=E.filter(e=>e.cooperativa===c&&e.tipo==='negra').reduce((s,e)=>s+(+e.kilos||0),0);
+    const cobr=P.filter(p=>p.cooperativa===c).reduce((s,p)=>s+(+p.importe||0),0);
+    const pk=(v+n)?cobr/(v+n):0;
+    return `<div class="row"><div class="top"><span>${esc(c)}</span><span>${kg(v+n)} kg</span></div>
+      <div class="bar"><i style="width:${v/max*100}%;background:var(--verde)"></i><i style="width:${n/max*100}%;background:var(--negra)"></i></div>
+      <div class="sub">Verde ${kg(v)} · Negra ${kg(n)} · Cobrado ${eur(cobr)}${cobr?` · sale a ${pk.toLocaleString('es-ES',{maximumFractionDigits:3})} €/kg`:''}</div></div>`}).join('');
+
+  // Por finca
+  const fm={};E.forEach(e=>{const f=e.finca||'Sin finca';fm[f]=fm[f]||{};fm[f][e.cooperativa]=(fm[f][e.cooperativa]||0)+(+e.kilos||0)});
+  const fl=Object.entries(fm).map(([f,o])=>[f,o,Object.values(o).reduce((a,b)=>a+b,0)]).sort((a,b)=>b[2]-a[2]);
+  const fmax=Math.max(1,...fl.map(x=>x[2]));
+  $('rFinca').innerHTML=fl.length?fl.map(([f,o,t])=>`<div class="row"><div class="top"><span>${esc(f)}</span><span>${kg(t)} kg</span></div>
+    <div class="bar">${COOPS.map(c=>o[c]?`<i style="width:${o[c]/fmax*100}%;background:${COOPCOL[c]}"></i>`:'').join('')}</div>
+    <div class="sub">${COOPS.filter(c=>o[c]).map(c=>`<i class="dot" style="background:${COOPCOL[c]}"></i>${esc(c)} ${kg(o[c])}`).join(' · ')}</div></div>`).join(''):'<div class="empty">Sin entradas en esta campaña</div>';
+
+  // Balance
+  const cob=P.reduce((s,p)=>s+(+p.importe||0),0);
+  const sub=M.filter(m=>catOf(m.categoria).ing).reduce((s,m)=>s+(+m.importe||0),0);
+  const gas={};M.filter(m=>!catOf(m.categoria).ing).forEach(m=>{const t=catOf(m.categoria).t;gas[t]=(gas[t]||0)+(+m.importe||0)});
+  const gt=Object.values(gas).reduce((a,b)=>a+b,0);
+  const bal=cob+sub-gt;
+  $('rMoney').innerHTML=`<span>Cobrado de cooperativas</span><span class="pos">${eur(cob)}</span>
+    <span>Subvenciones</span><span class="pos">${eur(sub)}</span>
+    ${Object.entries(gas).map(([t,v])=>`<span>${esc(t)}</span><span class="neg">−${eur(v)}</span>`).join('')||'<span>Gastos</span><span>0,00 €</span>'}
+    <span class="t">Balance</span><span class="t ${bal>=0?'pos':'neg'}">${eur(bal)}</span>
+    ${tot?`<span class="sub">Ingresos por kg entregado</span><span class="sub">${((cob+sub)/tot).toLocaleString('es-ES',{maximumFractionDigits:3})} €/kg</span>`:''}`;
+
+  // Entradas
+  $('fEnt').innerHTML=['todas',...COOPS].map(c=>`<button class="chip ${fCoop===c?'on':''}" data-f="${c}">${c==='todas'?'Todas':esc(c)}</button>`).join('');
+  const EL=E.filter(e=>fCoop==='todas'||e.cooperativa===fCoop).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0));
+  let last='';
+  $('lEnt').innerHTML=EL.length?'<div class="list">'+EL.map(e=>{
+    const g=e.fecha!==last?`<div class="daygroup">${esc(fdate(e.fecha))}</div>`:'';last=e.fecha;
+    return g+`<button class="item" data-edit="entradas" data-id="${esc(e.id)}"><span class="l"><span class="ic ${e.tipo==='negra'?'negra':'verde'}">${e.tipo==='negra'?'N':'V'}</span>
+      <span><span class="who">${esc(e.finca||'Sin finca')}</span><br><span class="when">${esc(e.cooperativa)} · ${e.tipo==='negra'?'Negra':'Verde'}${e.rendimiento?` · ${esc(e.rendimiento)} % rto.`:''}</span>${e.nota?`<br><span class="note">${esc(e.nota)}</span>`:''}</span></span>
+      <span class="amt">${kg(e.kilos)} kg</span></button>`}).join('')+'</div>':'<div class="empty">Sin entradas</div>';
+
+  // Pagos
+  const PL=[...P].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  $('lPag').innerHTML=PL.length?PL.map(p=>`<button class="item" data-edit="pagos" data-id="${esc(p.id)}"><span class="l"><span class="ic pago">€</span>
+    <span><span class="who">${esc(p.cooperativa)} · ${esc(p.concepto)}</span><br><span class="when">${esc(fdate(p.fecha))} · ${p.tipo==='negra'?'Negra (aceite)':'Verdeo'}${p.precio?` · ${esc(p.precio)} €/kg`:''}</span>${p.nota?`<br><span class="note">${esc(p.nota)}</span>`:''}</span></span>
+    <span class="amt pos">${eur(+p.importe)}</span></button>`).join(''):'<div class="empty">Todavía no hay pagos de esta campaña.<br>Los pagos se apuntan cuando lleguen, aunque sea meses después.</div>';
+
+  // Movimientos
+  const ML=[...M].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  $('lMov').innerHTML=ML.length?ML.map(m=>{const c=catOf(m.categoria);return `<button class="item" data-edit="movimientos" data-id="${esc(m.id)}"><span class="l"><span class="ic ${c.ing?'ing':'gas'}">${c.ing?'+':'−'}</span>
+    <span><span class="who">${esc(c.t)}${m.concepto?' · '+esc(m.concepto):''}</span><br><span class="when">${esc(fdate(m.fecha))}</span></span></span>
+    <span class="amt ${c.ing?'pos':'neg'}">${c.ing?'':'−'}${eur(+m.importe)}</span></button>`}).join(''):'<div class="empty">Sin subvenciones ni gastos en esta campaña</div>';
+}
+
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){fCoop=f.dataset.f;render();return}
+  const n=e.target.closest('[data-new]');if(n){openSheet(n.dataset.new==='entrada'?'entradas':n.dataset.new==='pago'?'pagos':'movimientos');return}
+  const ed=e.target.closest('[data-edit]');if(ed){const col=ed.dataset.edit;openSheet(col,data[col].find(x=>x.id===ed.dataset.id));return}
+  const s=e.target.closest('.seg button');if(s){s.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===s));return}
+});
+
+// ── Hoja de edición ──
+let cur=null;
+const seg=(name,opts,val)=>`<div class="seg" data-name="${name}">${opts.map(([v,t])=>`<button type="button" data-v="${esc(v)}" class="${v===val?'on':''}">${esc(t)}</button>`).join('')}</div>`;
+const sel=(id,opts,val)=>`<select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+function openSheet(col,doc){
+  cur={col,id:doc?.id||null};const d=doc||{};
+  const lastE=[...data.entradas].sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||{};
+  let t,h;
+  if(col==='entradas'){
+    t=doc?'Editar entrada':'Nueva entrada';
+    h=`<div class="two"><div class="f"><label for="iFecha">Fecha</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div>
+      <div class="f"><label for="iKilos">Kilos</label><input id="iKilos" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.kilos??'')}" placeholder="Ej: 7500" required></div></div>
+      <div class="f"><label>Cooperativa</label>${seg('coop',COOPS.map(c=>[c,c]),d.cooperativa||lastE.cooperativa||'Humilladero')}</div>
+      <div class="f"><label for="iFinca">Finca de origen</label><input id="iFinca" list="dlFincas" value="${esc(d.finca||lastE.finca||'')}" placeholder="Ej: Las Pozas 748" required></div>
+      <div class="f"><label>Tipo</label>${seg('tipo',[['verde','Verde'],['negra','Negra']],d.tipo||lastE.tipo||'verde')}</div>
+      <div class="f"><label for="iRto">Rendimiento % (opcional)</label><input id="iRto" type="number" inputmode="decimal" step="0.1" min="0" max="60" value="${esc(d.rendimiento??'')}" placeholder="Ej: 21,5"></div>
+      <div class="f"><label for="iNota">Nota (opcional)</label><input id="iNota" value="${esc(d.nota||'')}" placeholder="Ej: nº de albarán"></div>`;
+  } else if(col==='pagos'){
+    t=doc?'Editar pago':'Pago de cooperativa';
+    h=`<div class="two"><div class="f"><label for="iCamp">Campaña</label><input id="iCamp" value="${esc(d.campana||camp)}" pattern="\\d{4}/\\d{2}" required></div>
+      <div class="f"><label for="iFecha">Fecha del pago</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div></div>
+      <div class="f"><label>Cooperativa</label>${seg('coop',COOPS.map(c=>[c,c]),d.cooperativa||'Humilladero')}</div>
+      <div class="f"><label>Por aceituna</label>${seg('tipo',[['verde','Verdeo'],['negra','Negra (aceite)']],d.tipo||'verde')}</div>
+      <div class="f"><label for="iConc">Concepto</label>${sel('iConc',CONCEPTOS.map(c=>[c,c]),d.concepto||'1º pago')}</div>
+      <div class="two"><div class="f"><label for="iImp">Importe €</label><input id="iImp" type="number" inputmode="decimal" step="0.01" value="${esc(d.importe??'')}" required></div>
+      <div class="f"><label for="iPrecio">Precio €/kg (opcional)</label><input id="iPrecio" type="number" inputmode="decimal" step="0.001" value="${esc(d.precio??'')}"></div></div>
+      <div class="f"><label for="iNota">Nota (opcional)</label><input id="iNota" value="${esc(d.nota||'')}"></div>
+      <p class="hint">El pago va a la campaña de la cosecha, no al mes en que se cobra.</p>`;
+  } else {
+    t=doc?'Editar movimiento':'Subvención o gasto';
+    h=`<div class="two"><div class="f"><label for="iCamp">Campaña</label><input id="iCamp" value="${esc(d.campana||camp)}" pattern="\\d{4}/\\d{2}" required></div>
+      <div class="f"><label for="iFecha">Fecha</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div></div>
+      <div class="f"><label for="iCat">Tipo</label>${sel('iCat',CATS.map(c=>[c.v,c.t]),d.categoria||'fertilizantes')}</div>
+      <div class="f"><label for="iConc2">Concepto (opcional)</label><input id="iConc2" value="${esc(d.concepto||'')}" placeholder="Ej: abono foliar, 3 jornaleros"></div>
+      <div class="f"><label for="iImp">Importe €</label><input id="iImp" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(d.importe??'')}" required></div>`;
+  }
+  $('sTitle').textContent=t;$('sBody').innerHTML=h;
+  const del=$('sDel');del.style.display=doc?'block':'none';del.classList.remove('sure');del.textContent='Borrar';
+  $('back').classList.add('open');
+}
+function closeSheet(){$('back').classList.remove('open');cur=null}
+$('sCancel').addEventListener('click',closeSheet);
+$('back').addEventListener('click',e=>{if(e.target===$('back'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const segv=n=>document.querySelector(`.seg[data-name="${n}"] button.on`)?.dataset.v;
+const num=id=>{const v=$(id).value;return v===''?null:Number(v)};
+
+$('sheet').addEventListener('submit',async e=>{
+  e.preventDefault();if(!cur)return;
+  const {col,id}=cur;let doc;
+  const fecha=$('iFecha').value;
+  if(col==='entradas'){
+    doc={campana:campOf(fecha),fecha,kilos:num('iKilos'),cooperativa:segv('coop'),finca:$('iFinca').value.trim(),tipo:segv('tipo'),rendimiento:num('iRto'),nota:$('iNota').value.trim()};
+    if(!doc.kilos||!doc.finca)return;
+  } else if(col==='pagos'){
+    doc={campana:$('iCamp').value.trim(),fecha,cooperativa:segv('coop'),tipo:segv('tipo'),concepto:$('iConc').value,importe:num('iImp'),precio:num('iPrecio'),nota:$('iNota').value.trim()};
+  } else {
+    doc={campana:$('iCamp').value.trim(),fecha,categoria:$('iCat').value,concepto:$('iConc2').value.trim(),importe:num('iImp')};
+  }
+  const old=id?data[col].find(x=>x.id===id):null;
+  doc.ts=old?.ts||Date.now();
+  closeSheet();
+  if(!db){banner('Sin conexión con la base de datos: no se ha guardado');return}
+  try{
+    if(id)await setDoc(doc_(col,id),doc);else await addDoc(collection(db,col),doc);
+    if(doc.campana!==camp){camp=doc.campana;localSet('camp',camp);render()}
+  }catch(err){console.error(err);banner('No se pudo guardar. Inténtalo de nuevo.')}
+});
+$('sDel').addEventListener('click',async()=>{
+  const b=$('sDel');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Pulsa otra vez para borrar';return}
+  const {col,id}=cur;closeSheet();
+  try{await deleteDoc(doc_(col,id))}catch(err){banner('No se pudo borrar.')}
+});
+
+// ── Arranque (Firebase) ──
+const doc_=(c,id)=>doc(db,c,id);
+const COLS=['entradas','pagos','movimientos'];
+const hideLoading=()=>$('loading').classList.add('hidden');
+render();
+try{
+  const app=initializeApp(firebaseConfig);
+  db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+  if(USAR_LOGIN)auth=getAuth(app);
+}catch(e){console.error(e);hideLoading();banner('Falta la configuración de Firebase en index.html')}
+
+function listen(){
+  unsubs.forEach(u=>u());unsubs=[];
+  let pending=COLS.length;
+  const timer=setTimeout(()=>{hideLoading();banner('La base de datos tarda en responder…')},10000);
+  for(const col of COLS){
+    let first=true;
+    unsubs.push(onSnapshot(collection(db,col),snap=>{
+      data[col]=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(first){first=false;if(--pending===0){clearTimeout(timer);hideLoading();banner('')}}
+      render();
+    },err=>{console.error(err);clearTimeout(timer);hideLoading();banner(err.code==='permission-denied'?'Esta cuenta no tiene permiso. Revisa las reglas de Firestore.':'Error al cargar los datos')}));
+  }
+}
+if(!USAR_LOGIN&&db){listen();$('bLogout').style.display='none';$('who').textContent='Sin inicio de sesión'}
+if(auth){
+  onAuthStateChanged(auth,u=>{
+    if(u){$('login').classList.remove('open');$('who').textContent='Sesión: '+u.email;$('loading').classList.remove('hidden');listen()}
+    else{unsubs.forEach(x=>x());unsubs=[];COLS.forEach(c=>data[c]=[]);render();hideLoading();$('login').classList.add('open')}
+  });
+}
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('lErr').textContent='';
+  try{await signInWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value)}
+  catch(err){$('lErr').textContent='Correo o contraseña incorrectos'}
+});
+$('bLogout').addEventListener('click',()=>signOut(auth));
+
+// Copia de seguridad: descarga un .json con todo
+$('bExport').addEventListener('click',()=>{
+  const out={exportado:new Date().toISOString()};COLS.forEach(c=>out[c]=data[c]);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
+  a.download='aceituna-copia-'+today()+'.json';a.click();
+});
+// Importar: lee un .json (copia de seguridad o datos del Excel). No duplica: usa el id de cada registro
+$('fImport').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const json=JSON.parse(await f.text());let n=0,skip=0;
+    for(const c of COLS){
+      for(const r of (json[c]||[])){
+        const {id,...rest}=r;if(!id)continue;
+        const ex=await getDoc(doc_(c,id));
+        if(ex.exists()){skip++;continue}
+        await setDoc(doc_(c,id),rest);n++;
+      }
+    }
+    banner(`Importados ${n} registros${skip?`, ${skip} ya existían`:''}`);setTimeout(()=>banner(''),5000);
+  }catch(err){console.error(err);banner('No se pudo leer ese archivo')}
+});
+</script>
+</body>
+</html>
