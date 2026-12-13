@@ -31,8 +31,8 @@ h1{font-size:2rem;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 .camp{background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);border-radius:12px;padding:.5rem .7rem;font-weight:700;font-size:16px;min-height:44px}
 .camp option{background:var(--raised);color:var(--ink)}
 .banner{display:none;margin:0 1.1rem 1rem;padding:.7rem 1rem;border-radius:12px;font-size:.85rem;background:rgba(224,80,80,.12);border:1px solid rgba(224,80,80,.3);color:var(--bad)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:.4rem 1.1rem .7rem}
-nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.88rem;padding:.6rem .2rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.2rem;padding:.4rem .8rem .7rem}
+nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.8rem;padding:.6rem .2rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
 nav a.on{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
 nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section{padding:0 1.1rem;display:none}section.on{display:block}
@@ -133,6 +133,7 @@ section{padding:0 1.1rem;display:none}section.on{display:block}
   <a href="#resumen" data-t="resumen">Resumen</a>
   <a href="#entradas" data-t="entradas">Entradas</a>
   <a href="#pagos" data-t="pagos">Pagos</a>
+  <a href="#subvenciones" data-t="subvenciones">Ayudas</a>
   <a href="#gastos" data-t="gastos">Gastos</a>
 </nav>
 
@@ -177,8 +178,13 @@ section{padding:0 1.1rem;display:none}section.on{display:block}
   <div class="list" id="lPag"></div>
 </section>
 
+<section id="subvenciones">
+  <button class="add" data-new="subv">+ Nueva subvención</button>
+  <div class="list" id="lSub"></div>
+</section>
+
 <section id="gastos">
-  <button class="add" data-new="mov">+ Subvención o gasto</button>
+  <button class="add" data-new="gasto">+ Nuevo gasto</button>
   <div class="list" id="lMov"></div>
 </section>
 
@@ -194,6 +200,7 @@ section{padding:0 1.1rem;display:none}section.on{display:block}
 </div>
 
 <datalist id="dlFincas"></datalist>
+<datalist id="dlSub"><option value="Fertilizantes"><option value="Pago básico"><option value="Fondo andaluz"><option value="Ecorregimen"><option value="Ayuda olivar"></datalist>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -243,7 +250,7 @@ function localSet(k,v){try{localStorage.setItem('olivos.'+k,v)}catch(e){}}
 function banner(msg){const b=$('banner');b.textContent=msg;b.style.display=msg?'block':'none'}
 
 // ── Pestañas ──
-function tab(){const t=(location.hash||'#resumen').slice(1);const v=['resumen','entradas','pagos','gastos'].includes(t)?t:'resumen';
+function tab(){const t=(location.hash||'#resumen').slice(1);const v=['resumen','entradas','pagos','subvenciones','gastos'].includes(t)?t:'resumen';
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===v));}
 addEventListener('hashchange',tab);tab();
@@ -324,14 +331,18 @@ function render(){
 
   // Movimientos
   const ML=[...M].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
-  $('lMov').innerHTML=ML.length?ML.map(m=>{const c=catOf(m.categoria);return `<button class="item" data-edit="movimientos" data-id="${esc(m.id)}"><span class="l"><span class="ic ${c.ing?'ing':'gas'}">${c.ing?'+':'−'}</span>
-    <span><span class="who">${esc(c.t)}${m.concepto?' · '+esc(m.concepto):''}</span><br><span class="when">${esc(fdate(m.fecha))}</span></span></span>
-    <span class="amt ${c.ing?'pos':'neg'}">${c.ing?'':'−'}${eur(+m.importe)}</span></button>`}).join(''):'<div class="empty">Sin subvenciones ni gastos en esta campaña</div>';
+  const movItem=m=>{const c=catOf(m.categoria);return `<button class="item" data-edit="movimientos" data-id="${esc(m.id)}"><span class="l"><span class="ic ${c.ing?'ing':'gas'}">${c.ing?'+':'−'}</span>
+    <span><span class="who">${esc(c.ing?(m.concepto||'Subvención'):c.t+(m.concepto?' · '+m.concepto:''))}</span><br><span class="when">${esc(fdate(m.fecha))}</span></span></span>
+    <span class="amt ${c.ing?'pos':'neg'}">${c.ing?'':'−'}${eur(+m.importe)}</span></button>`};
+  const SL=ML.filter(m=>catOf(m.categoria).ing), GL=ML.filter(m=>!catOf(m.categoria).ing);
+  const sumI=a=>a.reduce((x,m)=>x+(+m.importe||0),0);
+  $('lSub').innerHTML=SL.length?`<div class="sub">${SL.length} subvenciones · total ${eur(sumI(SL))}</div>`+SL.map(movItem).join(''):'<div class="empty">Sin subvenciones en esta campaña</div>';
+  $('lMov').innerHTML=GL.length?`<div class="sub">${GL.length} gastos · total ${eur(sumI(GL))}</div>`+GL.map(movItem).join(''):'<div class="empty">Sin gastos en esta campaña</div>';
 }
 
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){fCoop=f.dataset.f;render();return}
-  const n=e.target.closest('[data-new]');if(n){openSheet(n.dataset.new==='entrada'?'entradas':n.dataset.new==='pago'?'pagos':'movimientos');return}
+  const n=e.target.closest('[data-new]');if(n){const k=n.dataset.new;openSheet(k==='entrada'?'entradas':k==='pago'?'pagos':'movimientos',null,k);return}
   const ed=e.target.closest('[data-edit]');if(ed){const col=ed.dataset.edit;openSheet(col,data[col].find(x=>x.id===ed.dataset.id));return}
   const s=e.target.closest('.seg button');if(s){s.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===s));return}
 });
@@ -340,7 +351,7 @@ document.addEventListener('click',e=>{
 let cur=null;
 const seg=(name,opts,val)=>`<div class="seg" data-name="${name}">${opts.map(([v,t])=>`<button type="button" data-v="${esc(v)}" class="${v===val?'on':''}">${esc(t)}</button>`).join('')}</div>`;
 const sel=(id,opts,val)=>`<select id="${id}" required>${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
-function openSheet(col,doc){
+function openSheet(col,doc,kind){
   cur={col,id:doc?.id||null};const d=doc||{};
   const lastE=[...data.entradas].sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||{};
   let t,h;
@@ -365,11 +376,12 @@ function openSheet(col,doc){
       <div class="f"><label for="iNota">Nota (opcional)</label><input id="iNota" value="${esc(d.nota||'')}"></div>
       <p class="hint">El pago va a la campaña de la cosecha, no al mes en que se cobra.</p>`;
   } else {
-    t=doc?'Editar movimiento':'Subvención o gasto';
+    const isSub=doc?catOf(doc.categoria).ing:kind==='subv';
+    t=(doc?'Editar ':'Nueva ')+(isSub?'subvención':'gasto');if(!doc&&!isSub)t='Nuevo gasto';
     h=`<div class="two"><div class="f"><label for="iCamp">Campaña</label><input id="iCamp" value="${esc(d.campana||camp)}" pattern="\\d{4}/\\d{2}" required></div>
       <div class="f"><label for="iFecha">Fecha</label><input id="iFecha" type="date" value="${esc(d.fecha||today())}" required></div></div>
-      <div class="f"><label for="iCat">Tipo</label>${sel('iCat',CATS.map(c=>[c.v,c.t]),d.categoria||'fertilizantes')}</div>
-      <div class="f"><label for="iConc2">Concepto (opcional)</label><input id="iConc2" value="${esc(d.concepto||'')}" placeholder="Ej: abono foliar, 3 jornaleros"></div>
+      ${isSub?'<input type="hidden" id="iCat" value="subvencion">':`<div class="f"><label for="iCat">Tipo de gasto</label>${sel('iCat',CATS.filter(c=>!c.ing).map(c=>[c.v,c.t]),d.categoria||'fertilizantes')}</div>`}
+      <div class="f"><label for="iConc2">Concepto${isSub?'':' (opcional)'}</label><input id="iConc2" list="${isSub?'dlSub':''}" value="${esc(d.concepto||'')}" placeholder="${isSub?'Ej: Fertilizantes, Pago básico, Fondo andaluz':'Ej: abono foliar, 3 jornaleros'}"></div>
       <div class="f"><label for="iImp">Importe €</label><input id="iImp" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(d.importe??'')}" required></div>`;
   }
   $('sTitle').textContent=t;$('sBody').innerHTML=h;
